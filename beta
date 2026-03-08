@@ -1,0 +1,126 @@
+-- [[ SYNTAX ELITE V20 - DEFINITIVE VERSION ]] --
+local player = game:GetService("Players").LocalPlayer
+local pgui = player:WaitForChild("PlayerGui")
+local rs = game:GetService("RunService")
+local uis = game:GetService("UserInputService")
+local ts = game:GetService("TweenService")
+local camera = workspace.CurrentCamera
+
+-- ANTI-DUPLICATE
+if pgui:FindFirstChild("SyntaxEliteV20") then pgui.SyntaxEliteV20:Destroy() end
+
+-- BYPASS METATABLE (ANTI-KICK)
+local mt = getrawmetatable(game)
+setreadonly(mt, false)
+local old = mt.__namecall
+mt.__namecall = newcclosure(function(self, ...)
+    local method = getnamecallmethod()
+    if method == "Kick" or method == "kick" then return nil end
+    return old(self, ...)
+end)
+
+-- UI PRINCIPALE
+local sg = Instance.new("ScreenGui", pgui); sg.Name = "SyntaxEliteV20"; sg.ResetOnSpawn = false
+local Main = Instance.new("Frame", sg)
+Main.Size, Main.Position = UDim2.new(0, 550, 0, 400), UDim2.new(0.5, -275, 0.5, -200)
+Main.BackgroundColor3 = Color3.fromRGB(12, 12, 12); Main.Active, Main.Draggable = true, true
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 15)
+local Stroke = Instance.new("UIStroke", Main); Stroke.Color, Stroke.Thickness = Color3.fromRGB(138, 43, 226), 2
+
+-- SIDEBAR
+local Side = Instance.new("Frame", Main); Side.Size, Side.BackgroundColor3 = UDim2.new(0, 130, 1, 0), Color3.fromRGB(18, 18, 18)
+Instance.new("UICorner", Side)
+
+local Cont = Instance.new("Frame", Main); Cont.Position, Cont.Size, Cont.BackgroundTransparency = UDim2.new(0, 140, 0, 10), UDim2.new(1, -150, 1, -20), 1
+
+-- PAGES ENGINE
+local Pages = {}
+local function NewPage(n)
+    local g = Instance.new("ScrollingFrame", Cont); g.Size, g.Visible, g.BackgroundTransparency, g.ScrollBarThickness = UDim2.new(1,0,1,0), false, 1, 0
+    Instance.new("UIListLayout", g).Padding = UDim.new(0, 10); Pages[n] = g; return g
+end
+local P1, P2, P3 = NewPage("AIM"), NewPage("ESP"), NewPage("BYP")
+
+local function Tab(n, y, pg)
+    local b = Instance.new("TextButton", Side); b.Size, b.Position, b.Text = UDim2.new(1,-15,0,45), UDim2.new(0,7,0,y), n
+    b.BackgroundColor3, b.TextColor3, b.Font, b.TextSize = Color3.fromRGB(30,30,30), Color3.new(1,1,1), Enum.Font.GothamBold, 14
+    Instance.new("UICorner", b)
+    b.MouseButton1Click:Connect(function()
+        for _,v in pairs(Pages) do v.Visible = false end
+        pg.Visible = true
+        pg.Position = UDim2.new(0,0,0.1,0)
+        ts:Create(pg, TweenInfo.new(0.4, Enum.EasingStyle.Back), {Position = UDim2.new(0,0,0,0)}):Play()
+    end)
+end
+Tab("COMBAT", 60, P1); Tab("VISUALS", 115, P2); Tab("BYPASS", 170, P3)
+
+-- GLOBALS
+local _G_HeadSize = 1
+local _G_ESP = false
+local _G_Inv = false
+
+-- SLIDER HEADSIZE (BARRA)
+local function AddSlider(pg, txt, min, max, cb)
+    local f = Instance.new("Frame", pg); f.Size, f.BackgroundColor3 = UDim2.new(1,-10,0,65), Color3.fromRGB(25,25,25); Instance.new("UICorner", f)
+    local l = Instance.new("TextLabel", f); l.Size, l.Text, l.BackgroundTransparency, l.TextColor3 = UDim2.new(1,0,0,30), txt..": "..min, 1, Color3.new(1,1,1)
+    local bar = Instance.new("Frame", f); bar.Size, bar.Position, bar.BackgroundColor3 = UDim2.new(0.8,0,0,5), UDim2.new(0.1,0,0.7,0), Color3.fromRGB(50,50,50)
+    local dot = Instance.new("TextButton", bar); dot.Size, dot.Position, dot.BackgroundColor3, dot.Text = UDim2.new(0,16,0,16), UDim2.new(0,0,0.5,-8), Color3.fromRGB(138,43,226), ""
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1,0)
+    local drag = false
+    dot.MouseButton1Down:Connect(function() drag = true end)
+    uis.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then drag = false end end)
+    rs.RenderStepped:Connect(function()
+        if drag then
+            local pX = math.clamp((uis:GetMouseLocation().X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+            dot.Position = UDim2.new(pX, -8, 0.5, -8)
+            local val = math.floor(min + (max - min) * pX)
+            l.Text = txt..": "..val; cb(val)
+        end
+    end)
+end
+
+-- TOGGLE
+local function AddTgl(pg, txt, cb)
+    local b = Instance.new("TextButton", pg); b.Size, b.Text, b.BackgroundColor3 = UDim2.new(1,-10,0,45), txt..": OFF", Color3.fromRGB(25,25,25)
+    b.TextColor3, b.Font, b.TextSize = Color3.new(1,1,1), Enum.Font.GothamBold, 14; Instance.new("UICorner", b)
+    local s = false; b.MouseButton1Click:Connect(function()
+        s = not s; b.BackgroundColor3 = s and Color3.fromRGB(138,43,226) or Color3.fromRGB(25,25,25)
+        b.Text = txt..(s and ": ON" or ": OFF"); cb(s)
+    end)
+end
+
+AddSlider(P1, "Head Size", 1, 120, function(v) _G_HeadSize = v end)
+AddTgl(P2, "Wallhack ESP", function(v) _G_ESP = v end)
+AddTgl(P2, "Show Inventory", function(v) _G_Inv = v end)
+AddTgl(P3, "Infinite Jump", function(v) uis.JumpRequest:Connect(function() if v then player.Character.Humanoid:ChangeState("Jumping") end end) end)
+
+-- MAIN LOOP
+rs.RenderStepped:Connect(function()
+    for _, v in pairs(game.Players:GetPlayers()) do
+        if v ~= player and v.Character then
+            local char = v.Character
+            -- Hitbox
+            if _G_HeadSize > 1 and char:FindFirstChild("Head") then
+                char.Head.Size = Vector3.new(_G_HeadSize, _G_HeadSize, _G_HeadSize)
+                char.Head.CanCollide = false
+            end
+            -- ESP Completo
+            if _G_ESP and char:FindFirstChild("HumanoidRootPart") then
+                if not char:FindFirstChild("Highlight") then Instance.new("Highlight", char).FillColor = Color3.fromRGB(138,43,226) end
+                local hrp = char.HumanoidRootPart
+                local tag = hrp:FindFirstChild("SyntaxTag") or Instance.new("BillboardGui", hrp)
+                tag.Name = "SyntaxTag"; tag.Size = UDim2.new(0,200,0,70); tag.AlwaysOnTop = true; tag.ExtentsOffset = Vector3.new(0,3,0)
+                local l = tag:FindFirstChild("L") or Instance.new("TextLabel", tag); l.Name = "L"; l.Size = UDim2.new(1,0,1,0); l.BackgroundTransparency = 1; l.TextColor3 = Color3.new(1,1,1); l.Font = Enum.Font.GothamBold; l.TextSize = 14
+                local dist = math.floor((player.Character.HumanoidRootPart.Position - hrp.Position).Magnitude)
+                local tool = _G_Inv and (char:FindFirstChildOfClass("Tool") and char:FindFirstChildOfClass("Tool").Name or "None") or ""
+                l.Text = v.DisplayName .. "\n[" .. dist .. "m]\n" .. tool
+            elseif not _G_ESP and char:FindFirstChild("Highlight") then
+                char.Highlight:Destroy()
+                if char.HumanoidRootPart:FindFirstChild("SyntaxTag") then char.HumanoidRootPart.SyntaxTag:Destroy() end
+            end
+        end
+    end
+end)
+
+uis.InputBegan:Connect(function(i, g) if not g and i.KeyCode == Enum.KeyCode.K then Main.Visible = not Main.Visible end end)
+P1.Visible = true; print("Syntax Elite V20 Loaded")
